@@ -8,7 +8,8 @@ from app.services.auth_service import (
     get_password_hash, 
     verify_password, 
     create_access_token, 
-    get_current_user
+    get_current_user,
+    get_current_admin
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -88,3 +89,16 @@ def login_swagger(form_data: OAuth2PasswordRequestForm = Depends(), db: Session 
 @router.get("/me", response_model=UserResponse)
 def read_users_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+@router.post("/promote/{username}", response_model=UserResponse)
+def promote_user(username: str, current_admin: User = Depends(get_current_admin), db: Session = Depends(get_db)):
+    """
+    Endpoint for current Admin to promote another registered user to Admin role.
+    """
+    user = db.query(User).filter(User.username == username).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.role = "admin"
+    db.commit()
+    db.refresh(user)
+    return user
